@@ -1,43 +1,95 @@
-# Rust Template [![Github Actions][gha-badge]][gha] [![License: MIT][license-badge]][license]
+# Solana Validator Analytics
 
-[gha]: https://github.com/PaulRBerg/rust-template/actions
-[gha-badge]: https://github.com/PaulRBerg/rust-template/actions/workflows/ci.yml/badge.svg
-[license]: https://opensource.org/licenses/MIT
-[license-badge]: https://img.shields.io/badge/License-MIT-blue.svg
+Real-time monitoring system for Solana validator performance and staking rewards.
 
-A template for developing Rust projects, with sensible defaults.
+## Quick Start
 
-## Getting Started
-
-Click the [`Use this template`](https://github.com/PaulRBerg/rust-template/generate) button at the top of the page to
-create a new repository with this repo as the initial state.
-
-## Features
-
-### Sensible Defaults
-
-This template comes with sensible default configurations in the following files:
-
-```text
-├── .editorconfig
-├── .gitignore
-├── .prettierrc.yml
-├── Cargo.toml
-├── justfile
-└── rustfmt.toml
+### 1. Clone and Setup
+```bash
+git clone <your-repo>
+cd solana-validator-analytics
+cp .env.example .env
 ```
 
-### GitHub Actions
+### 2. Start Infrastructure
+```bash
+docker-compose up -d
+```
 
-This template comes with GitHub Actions pre-configured. Your code will be linted and tested on every push and pull
-request made to the `main` branch.
+### 3. Build and Run
+```bash
+cargo build
+cargo run -- run
+```
 
-You can edit the CI script in [.github/workflows/ci.yml](./.github/workflows/ci.yml).
+### 4. Access Dashboards
+- Grafana: http://localhost:3000 (admin/admin)
+- ClickHouse: http://localhost:8123
 
-## Usage
+## Features
+- Real-time validator skip rate tracking
+- Staking rewards APY calculation
+- Historical performance analysis
+- Grafana dashboards for visualization
+```
 
-See [The Rust Book](https://doc.rust-lang.org/book/) and [The Cargo Book](https://doc.rust-lang.org/cargo/index.html).
+---
 
-## License
+## **What to Do Now - Immediate Next Steps:**
 
-This project is licensed under MIT.
+### **1. Start Infrastructure:**
+```bash
+docker-compose up -d
+```
+
+### **2. Verify ClickHouse is Running:**
+```bash
+curl "http://localhost:8123/?query=SELECT%201"
+```
+
+### **3. Run Migrations (automatic with docker-compose):**
+Check tables were created:
+```bash
+curl "http://localhost:8123/?query=SHOW%20TABLES"
+```
+
+### **4. Build and Test Connection:**
+```bash
+cargo build
+cargo run -- --help
+```
+
+### **5. Implement Your First Test - Fetch Validators:**
+Add this temporary test to `src/main.rs`:
+
+```rust
+async fn test_rpc_connection(config: &Config) -> Result<()> {
+    let rpc_client = rpc_client::SolanaRpcClient::new(&config.rpc_url);
+    
+    println!("Testing RPC connection...");
+    
+    // Get current epoch
+    let epoch = rpc_client.get_current_epoch().await?;
+    println!("Current epoch: {}", epoch);
+    
+    // Get vote accounts
+    let vote_accounts = rpc_client.get_vote_accounts().await?;
+    println!("Found {} vote accounts", vote_accounts.len());
+    
+    // Show top 5 validators by stake
+    for (i, account) in vote_accounts.iter().take(5).enumerate() {
+        println!("{}. {} - {} SOL (skip rate: {:.2}%)", 
+            i + 1, 
+            &account.node_pubkey[0..8] + "...",
+            account.activated_stake as f64 / 1_000_000_000.0,
+            account.epoch_credits);
+    }
+    
+    Ok(())
+}
+```
+
+Then run it:
+```bash
+cargo run -- process-epoch 450
+```

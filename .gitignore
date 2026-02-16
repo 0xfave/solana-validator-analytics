@@ -1,5 +1,13 @@
 # directories
 target/
+clickhouse_data/
+grafana_data/
+.DS_Store
+.vscode/
+.idea/
 
 # files
 **/*.rs.bk
+.env
+PRD.md
+*.log
